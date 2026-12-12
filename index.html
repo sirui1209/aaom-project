@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI, Algorithms & Online Markets | Interactive Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    input[type="range"] { accent-color: #1e3a8a; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-blue-800 bg-blue-50 px-2.5 py-1 rounded">HKU Business School · AAOM Group Project</span>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">在线市场与算法定价实验室</h1>
+      </div>
+      <div class="text-sm text-slate-500">
+        AI, Algorithms, and Online Markets
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+
+    <!-- 模块切换 Tab -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
+      <button onclick="switchTab('uber')" id="tab-uber" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-900 text-white shadow-sm transition">
+        1. 打车动态溢价模拟器 (Uber 案例)
+      </button>
+      <button onclick="switchTab('signal')" id="tab-signal" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+        2. 电商平台信号对比 (拼多多 vs 淘宝)
+      </button>
+      <button onclick="switchTab('seat')" id="tab-seat" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+        3. 选座与支付顺序博弈 (影院 vs 航司)
+      </button>
+    </div>
+
+    <!-- 实验一：Uber 动态溢价与消费者支付意愿 -->
+    <section id="panel-uber" class="panel-section bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="mb-6">
+        <h2 class="text-xl font-bold text-slate-900">实验一：影响乘客接受“动态溢价 (Surge Pricing)”的关键因素</h2>
+        <p class="text-sm text-slate-600 mt-1">基于 Uber 前首席经济学家 Keith Chen 的研究：调节下方乘客状态参数，观察系统测算的溢价倍数与乘客接受概率。</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <!-- 左侧控制滑块 -->
+        <div class="space-y-5 bg-slate-50 p-5 rounded-xl border border-slate-200">
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <span>📱 手机剩余电量 (Battery Level)</span>
+              <span id="val-battery" class="font-bold text-blue-900">20%</span>
+            </div>
+            <input type="range" id="input-battery" min="1" max="100" value="20" class="w-full cursor-pointer" oninput="updateUberSim()" />
+            <div class="flex justify-between text-xs text-slate-400 mt-1">
+              <span>1% (极度焦虑)</span>
+              <span>50%</span>
+              <span>100% (电量充足)</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <span>📍 环境熟悉度 (Location Familiarity)</span>
+              <span id="val-location" class="font-bold text-blue-900">陌生商圈 / 机场</span>
+            </div>
+            <select id="input-location" class="w-full mt-1 rounded-lg border-slate-300 bg-white p-2 text-sm border" onchange="updateUberSim()">
+              <option value="unfamiliar" selected>陌生城市 / 深夜机场 (替代交通少)</option>
+              <option value="familiar">家或公司附近 (熟悉周边公交/地铁)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <span>🔄 过去 5 分钟刷新比价次数</span>
+              <span id="val-search" class="font-bold text-blue-900">3 次 (反复刷新)</span>
+            </div>
+            <input type="range" id="input-search" min="1" max="5" value="3" class="w-full cursor-pointer" oninput="updateUberSim()" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <span>🌧️ 实时天气与供需状况</span>
+              <span id="val-weather" class="font-bold text-blue-900">晚高峰小雨</span>
+            </div>
+            <select id="input-weather" class="w-full mt-1 rounded-lg border-slate-300 bg-white p-2 text-sm border" onchange="updateUberSim()">
+              <option value="normal">晴天平峰期 (车辆充足)</option>
+              <option value="rain" selected>晚高峰小雨 (供不应求)</option>
+              <option value="storm">暴雨 / 演唱会散场 (极度紧缺)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 右侧动态结果看板 -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl text-center">
+              <div class="text-xs text-blue-700 font-medium">预估动态溢价倍数</div>
+              <div id="res-multiplier" class="text-3xl font-bold text-blue-900 mt-1">1.8x</div>
+              <div id="res-fare" class="text-xs text-slate-500 mt-1">预估车费: HK$ 144 (原价 $80)</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl text-center">
+              <div class="text-xs text-emerald-700 font-medium">乘客接受溢价概率</div>
+              <div id="res-prob" class="text-3xl font-bold text-emerald-700 mt-1">84%</div>
+              <div id="res-label" class="text-xs text-emerald-600 mt-1">高成交意愿</div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+            <div class="font-semibold mb-1">💡 商业与算法洞察：</div>
+            <p id="res-insight" class="leading-relaxed text-xs sm:text-sm">
+              当手机电量低于 20% 时，乘客面临“手机随时关机导致彻底无法叫车”的巨大风险，价格敏感度显著下降，即使面对高溢价也倾向于立即下单。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 实验二：电商平台信号设计 -->
+    <section id="panel-signal" class="panel-section hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="mb-6">
+        <h2 class="text-xl font-bold text-slate-900">实验二：为什么不同电商平台展示不同的“社会认同信号”？</h2>
+        <p class="text-sm text-slate-600 mt-1">切换商品生命周期阶段，对比 拼多多 (PDD)、淘宝 (Taobao) 与 京东 (JD) 的前端信息展示策略。</p>
+      </div>
+
+      <div class="flex gap-3 mb-6">
+        <button onclick="setStage('new')" id="btn-stage-new" class="stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-blue-900 text-white">阶段 A：刚上架的新品 (0 销量)</button>
+        <button onclick="setStage('hot')" id="btn-stage-hot" class="stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700">阶段 B：成熟期爆款商品</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- 拼多多卡片 -->
+        <div class="border border-rose-200 rounded-xl p-5 bg-rose-50/30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-rose-600">拼多多 (PDD) 策略</span>
+            <span class="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded">拼单驱动</span>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
+            <div class="text-sm font-semibold text-slate-800">手工针织创意毛线帽</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-lg font-bold text-rose-600">¥13.85</span>
+              <span id="pdd-signal" class="text-xs font-semibold bg-rose-50 text-rose-600 px-2 py-0.5 rounded border border-rose-200">全店已拼 1.2万+ 件</span>
+            </div>
+          </div>
+          <p id="pdd-desc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            当单品销量低时，聚合展示“全店累计拼单量”或实时拼团头像，消除价格敏感型用户的顾虑。
+          </p>
+        </div>
+
+        <!-- 淘宝卡片 -->
+        <div class="border border-orange-200 rounded-xl p-5 bg-orange-50/30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-orange-600">淘宝 (Taobao) 策略</span>
+            <span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">流量与热度</span>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
+            <div class="text-sm font-semibold text-slate-800">手工针织创意毛线帽</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-lg font-bold text-orange-600">¥24.90</span>
+              <span id="tb-signal" class="text-xs font-semibold bg-orange-50 text-orange-600 px-2 py-0.5 rounded border border-orange-200">100+ 人看过 · 新品</span>
+            </div>
+          </div>
+          <p id="tb-desc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            新品期隐藏“0人付款”的尴尬数据，改用“100+人看过”这一高频指标制造热度错觉。
+          </p>
+        </div>
+
+        <!-- 京东卡片 -->
+        <div class="border border-blue-200 rounded-xl p-5 bg-blue-50/30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-bold text-blue-700">京东 (JD) 策略</span>
+            <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">口碑与确定性</span>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
+            <div class="text-sm font-semibold text-slate-800">手工针织创意毛线帽</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-lg font-bold text-blue-700">¥39.00</span>
+              <span id="jd-signal" class="text-xs font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">运费险 · 闪电退款</span>
+            </div>
+          </div>
+          <p id="jd-desc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            评价较少时突出“履约保障与售后确定性”；积累评价后则重点展示“99% 好评率”来支撑较高溢价。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 实验三：选座与支付顺序博弈 -->
+    <section id="panel-seat" class="panel-section hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="mb-6">
+        <h2 class="text-xl font-bold text-slate-900">实验三：为什么电影院“先选座后付款”，而航空公司“先付款后选座”？</h2>
+        <p class="text-sm text-slate-600 mt-1">点击对比两种商业模式背后的库存特征与价格歧视机制。</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="border border-slate-200 rounded-xl p-5 hover:border-blue-400 transition">
+          <div class="flex items-center gap-2 text-lg font-bold text-slate-900 mb-2">
+            <span>🎬 电影院模式：先选座 ➔ 后付款</span>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-600 list-disc pl-5">
+            <li><strong>座位异质性极高：</strong>正中央黄金位与第一排边缘座观影体验天差地别，如果买完票发现只剩第一排，顾客会直接放弃消费。</li>
+            <li><strong>即时决策属性：</strong>电影票多为临近开场前的冲动/即时消费，锁定心仪座位能显著提升支付转化率。</li>
+            <li><strong>统一定价为主：</strong>同一场次普通厅通常采用单一票价，无需在选座环节做复杂的二次加价。</li>
+          </ul>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-5 hover:border-blue-400 transition">
+          <div class="flex items-center gap-2 text-lg font-bold text-slate-900 mb-2">
+            <span>✈️ 航空公司模式：先付款 ➔ 后选座</span>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-600 list-disc pl-5">
+            <li><strong>强刚需与低替代性：</strong>乘客买机票的核心目的是“按时到达目的地”，只要能飞就会先锁定机票，不会因为没有靠窗位就取消行程。</li>
+            <li><strong>二级价格歧视（增值创收）：</strong>先让用户完成基础票价沉没成本支付，随后在值机/选座阶段针对“紧急出口/前排宽敞座”单独收费，最大化提取消费者剩余。</li>
+            <li><strong>超售与舱位配平管理：</strong>便于航司在起飞前根据配载平衡和超售情况灵活调配座位。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部小组信息 -->
+    <footer class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-600">
+      <div>
+        <div class="font-bold text-slate-900">Group Name: [在这里填入你们的组名]</div>
+        <div class="text-xs text-slate-500 mt-1">Members: [组员姓名 1] · [组员姓名 2] · [组员姓名 3] · [组员姓名 4]</div>
+      </div>
+      <div class="text-xs text-slate-400">
+        Built with AI for HKU Business School · 2026
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // Tab 切换逻辑
+    function switchTab(tabId) {
+      document.querySelectorAll('.panel-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('panel-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-900', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+      });
+      const activeBtn = document.getElementById('tab-' + tabId);
+      activeBtn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+      activeBtn.classList.add('bg-blue-900', 'text-white', 'shadow-sm');
+    }
+
+    // 实验一：Uber 动态模拟逻辑
+    function updateUberSim() {
+      const battery = parseInt(document.getElementById('input-battery').value);
+      const location = document.getElementById('input-location').value;
+      const search = parseInt(document.getElementById('input-search').value);
+      const weather = document.getElementById('input-weather').value;
+
+      document.getElementById('val-battery').innerText = battery + '%';
+      document.getElementById('val-location').innerText = location === 'unfamiliar' ? '陌生商圈 / 机场' : '家或公司附近';
+      document.getElementById('val-search').innerText = search + ' 次' + (search >= 3 ? ' (反复刷新)' : '');
+
+      const weatherLabels = { normal: '晴天平峰期', rain: '晚高峰小雨', storm: '暴雨 / 散场高峰' };
+      document.getElementById('val-weather').innerText = weatherLabels[weather];
+
+      // 计算溢价倍数与接受概率
+      let multiplier = 1.0;
+      if (weather === 'rain') multiplier += 0.5;
+      if (weather === 'storm') multiplier += 1.2;
+      if (location === 'unfamiliar') multiplier += 0.2;
+      if (search >= 3) multiplier += 0.1;
+
+      let prob = 50;
+      if (battery <= 15) prob += 32;
+      else if (battery <= 30) prob += 18;
+      else if (battery >= 80) prob -= 15;
+
+      if (location === 'unfamiliar') prob += 12;
+      else prob -= 10;
+
+      if (search >= 4) prob += 8;
+      if (weather === 'storm') prob += 10;
+
+      prob = Math.max(12, Math.min(98, prob));
+      const baseFare = 80;
+      const finalFare = Math.round(baseFare * multiplier);
+
+      document.getElementById('res-multiplier').innerText = multiplier.toFixed(1) + 'x';
+      document.getElementById('res-fare').innerText = `预估车费: HK$ ${finalFare} (原价 $${baseFare})`;
+      document.getElementById('res-prob').innerText = prob + '%';
+
+      const probLabel = document.getElementById('res-label');
+      if (prob >= 75) {
+        probLabel.innerText = '极高成交意愿 (刚需锁定)';
+        probLabel.className = 'text-xs text-emerald-700 font-semibold mt-1';
+      } else if (prob >= 45) {
+        probLabel.innerText = '中等成交意愿 (犹豫观望)';
+        probLabel.className = 'text-xs text-amber-600 font-semibold mt-1';
+      } else {
+        probLabel.innerText = '低成交意愿 (大概率放弃或换乘)';
+        probLabel.className = 'text-xs text-rose-600 font-semibold mt-1';
+      }
+
+      // 动态商业洞察文案
+      const insightEl = document.getElementById('res-insight');
+      if (battery <= 20) {
+        insightEl.innerText = `当前电量仅剩 ${battery}%：乘客处于“低电量焦虑”状态，随时面临关机失联风险，对价格的敏感度大幅降低，愿意为确定性支付高额溢价。`;
+      } else if (location === 'familiar' && battery > 60) {
+        insightEl.innerText = `当前电量充足（${battery}%）且身处熟悉路段：乘客完全有耐心等待溢价回落，或直接步行前往地铁/公交站，此时高溢价极易导致订单流失。`;
+      } else if (search >= 4) {
+        insightEl.innerText = `用户已连续刷新 ${search} 次：高频刷新暴露了出行的紧迫性（低价格弹性），平台算法可据此判断其放弃概率较低。`;
+      } else {
+        insightEl.innerText = `平台通过实时捕捉供需缺口（${weatherLabels[weather]}）与用户场景特征，动态调整报价以平衡运力供给与乘客支付意愿。`;
+      }
+    }
+
+    // 实验二：电商平台生命周期切换
+    function setStage(stage) {
+      const btnNew = document.getElementById('btn-stage-new');
+      const btnHot = document.getElementById('btn-stage-hot');
+
+      if (stage === 'new') {
+        btnNew.className = 'stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-blue-900 text-white';
+        btnHot.className = 'stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700';
+
+        document.getElementById('pdd-signal').innerText = '全店已拼 1.2万+ 件';
+        document.getElementById('pdd-desc').innerText = '单品销量低时，聚合展示“全店累计拼单量”或实时拼团头像，消除价格敏感型用户的顾虑。';
+
+        document.getElementById('tb-signal').innerText = '100+ 人看过 · 新品';
+        document.getElementById('tb-desc').innerText = '新品期隐藏“0人付款”的尴尬数据，改用“100+人看过”这一高频指标制造热度错觉。';
+
+        document.getElementById('jd-signal').innerText = '运费险 · 闪电退款';
+        document.getElementById('jd-desc').innerText = '评价较少时突出“履约保障与售后确定性”，降低新品试错成本。';
+      } else {
+        btnHot.className = 'stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-blue-900 text-white';
+        btnNew.className = 'stage-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700';
+
+        document.getElementById('pdd-signal').innerText = '已拼 10万+ 件 · 万人团';
+        document.getElementById('pdd-desc').innerText = '进入爆款期后直接用极致的单品总销量数字形成“从众效应”，强化低价爆款心智。';
+
+        document.getElementById('tb-signal').innerText = '3000+ 人付款 · 同款低价';
+        document.getElementById('tb-desc').innerText = '销量积累充足后，立刻将前端标签切换为更具说服力的“3000+人付款”，加速转化。';
+
+        document.getElementById('jd-signal').innerText = '2000+ 评价 · 99% 好评';
+        document.getElementById('jd-desc').innerText = '用高基数好评率背书品质，支撑比其他平台更高的客单价与利润率。';
+      }
+    }
+
+    // 初始化
+    updateUberSim();
+  </script>
+</body>
+</html>
